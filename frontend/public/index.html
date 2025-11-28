@@ -6,602 +6,420 @@
   <!-- Required for Relayer WASM workers -->
   <meta http-equiv="Cross-Origin-Opener-Policy" content="same-origin"/>
   <meta http-equiv="Cross-Origin-Embedder-Policy" content="require-corp"/>
+  <title>Blind Grants DAO · Zama FHEVM</title>
+  <meta name="description" content="Blind grant allocation: encrypted asks & metrics, public verdict. Built with Zama FHEVM + Relayer SDK 0.2.0."/>
 
-  <title>Secret Resume Filter · Zama FHEVM</title>
-
-  <!-- Unique look: Space Grotesk + DM Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-
+  <!-- Fresh, original visual language (soft clay + editorial) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=General+Sans:wght@400;600;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,400&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet"/>
   <style>
     :root{
-      --bg: #0a0c12;
-      --ink: #e7ecf3;
-      --muted:#8b93a7;
-      --glass:#111521;
-      --line:#1b2030;
-      --neon:#7cfff3;
-      --vio:#a291ff;
-      --rose:#ff7a9e;
-      --lime:#8aff63;
-      --amber:#ffcc66;
-      --rad: 18px;
-      --shadow: 0 14px 50px rgba(0,0,0,.45);
-      --mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --sans: "Space Grotesk", system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
+      --paper:#faf6f1;    /* warm paper */
+      --ink:#1a1a1a;      /* body text */
+      --muted:#6e6a67;    /* captions */
+      --line:#e7dfd7;     /* strokes */
+      --card:#fffaf4;     /* cards */
+      --accent:#0f8b8d;   /* teal */
+      --accent2:#ef476f;  /* raspberry */
+      --accent3:#ffb703;  /* amber */
+      --mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans:"General Sans", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif;
+      --serif:"Source Serif 4", Georgia, serif;
+      --r:20px;           /* radius */
+      --shadow: 0 20px 60px rgba(0,0,0,.08);
+      --inner: inset 0 2px 0 rgba(255,255,255,.6), inset 0 -4px 10px rgba(0,0,0,.04);
     }
     *{box-sizing:border-box}
     html,body{height:100%}
     body{
-      margin:0; color:var(--ink); font-family:var(--sans); background: radial-gradient(1200px 600px at -10% -10%, #142038 0%, transparent 60%), radial-gradient(1000px 800px at 110% -20%, #1e1028 0%, transparent 55%), var(--bg);
+      margin:0; background:
+        radial-gradient(800px 500px at 10% -10%, rgba(239,71,111,.06), transparent 60%),
+        radial-gradient(900px 600px at 100% 0%, rgba(15,139,141,.06), transparent 60%),
+        linear-gradient(180deg, #fcf8f3 0%, #faf6f1 60%, #f7f1ea 100%);
+      color:var(--ink);
+      font-family:var(--sans);
+      letter-spacing:.2px;
     }
-    header{
-      position:sticky; top:0; z-index:10;
-      display:flex; align-items:center; justify-content:space-between; gap:16px;
-      padding:14px clamp(16px, 3vw, 32px);
-      background: rgba(9,12,18,.65);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--line);
-    }
-    .brand{display:flex; align-items:center; gap:12px}
-    .orb{
-      width:42px; height:42px; border-radius:50%;
-      background:
-        conic-gradient(from 180deg, #0ef, #9f6, #c7f, #0ef);
-      filter: blur(.3px) saturate(120%);
-      box-shadow: 0 0 0 2px rgba(255,255,255,.05), 0 0 40px rgba(124,255,243,.25) inset;
-    }
-    h1{margin:0; font-size:18px; letter-spacing:.2px; font-weight:700}
-    .sub{color:var(--muted); font-weight:600; font-size:12px}
-    .chip{
-      font:700 12px var(--mono);
-      color:#0b1320; background:linear-gradient(90deg, var(--neon), #b5fffb 70%);
-      border-radius:999px; padding:8px 12px; border:none; cursor:pointer;
-      box-shadow: 0 6px 24px rgba(124,255,243,.25);
-    }
-    .chip.ghost{
-      background:transparent; color:var(--ink);
-      border:1px dashed #293149;
-      box-shadow:none;
-    }
-    main{max-width:1180px; margin:28px auto 80px; padding:0 18px}
-    .hero{
-      display:grid; grid-template-columns:1.1fr .9fr; gap:22px; align-items:stretch;
-    }
-    @media (max-width: 1020px){ .hero{ grid-template-columns:1fr; } }
+    header{position:sticky;top:0;z-index:30;background:rgba(255,250,244,.8);backdrop-filter: blur(8px);border-bottom:1px solid var(--line)}
+    .bar{max-width:1180px;margin:0 auto;padding:14px 18px;display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:14px}
+    .seal{width:46px;height:46px;border-radius:14px;background:conic-gradient(from 210deg, #ffd7a3, #fbd4db, #c8f1ef, #ffd7a3);display:grid;place-items:center;font:800 12px var(--mono);color:#222;box-shadow:var(--inner), 0 4px 16px rgba(0,0,0,.06)}
+    .title{margin:0;font:800 20px var(--serif);letter-spacing:.2px}
+    .subtitle{margin:0;color:var(--muted);font:600 12px var(--mono)}
 
-    .panel{
-      background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.0)),
-                  radial-gradient(400px 160px at 20% -20%, rgba(167,145,255,.10), transparent 60%),
-                  radial-gradient(360px 160px at 110% 10%, rgba(124,255,243,.08), transparent 60%),
-                  var(--glass);
-      border:1px solid var(--line); border-radius: var(--rad);
-      box-shadow: var(--shadow);
-      padding: 18px clamp(16px, 2.2vw, 22px);
-    }
-    .panel h2{ margin:0 0 10px; font-size:18px; letter-spacing:.2px }
-    .muted{color:var(--muted)}
-    .grid{ display:grid; grid-template-columns:1fr 1fr; gap:18px; }
-    @media (max-width: 900px){ .grid{ grid-template-columns:1fr; } }
+    .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .chip{border:1px solid var(--line);background:#fff8ee;border-radius:999px;padding:6px 10px;font:700 12px var(--mono);color:#534f4b;box-shadow:var(--inner)}
+    .btn{appearance:none;border:0;border-radius:14px;padding:10px 14px;font-weight:800;cursor:pointer;transition:.15s;background:#fff;box-shadow:var(--inner), var(--shadow);border:1px solid var(--line)}
+    .btn:hover{transform:translateY(-1px)}
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+    .btn-primary{background:linear-gradient(180deg,#0f8b8d,#0c6f71);color:#fff;border-color:#0f8b8d}
+    .btn-rasp{background:linear-gradient(180deg,#ef476f,#d63a60);color:#fff;border-color:#ef476f}
 
-    label{display:block; font:600 12px var(--mono); color:#b7bfd4; margin:8px 0 6px; letter-spacing:.02em}
-    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
-    input, select{
-      width:100%; padding:12px 12px; color:var(--ink);
-      background: #0b0f18; border:1px solid #1a2236; border-radius: 14px; outline:none;
-      font-weight:700; box-shadow: inset 0 0 0 1px rgba(255,255,255,.02);
-      transition: .15s ease;
-    }
-    input:focus, select:focus{ border-color:#3f6bff; box-shadow: 0 0 0 4px rgba(63,107,255,.15)}
-    .btn{
-      appearance:none; border:0; border-radius:14px; padding:12px 14px; font-weight:800; cursor:pointer; transition:.15s;
-    }
-    .btn:disabled{opacity:.6; cursor:not-allowed}
-    .btn.primary{ color:#0b1320; background: linear-gradient(90deg, var(--neon), #97f0ff 60%); box-shadow: 0 8px 26px rgba(124,255,243,.25); }
-    .btn.alt{ color:#0b1320; background: linear-gradient(90deg, var(--amber), #ffe6a6); box-shadow: 0 8px 26px rgba(255,204,102,.2);}
-    .btn.ghost{ color:var(--ink); background:transparent; border:1px dashed #2a334d; }
+    main{max-width:1180px;margin:24px auto 60px;padding:0 18px}
+    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:22px}
+    @media (max-width: 1000px){.grid{grid-template-columns:1fr}}
 
-    .status{
-      margin-top:10px; font:600 12px var(--mono); color:var(--muted);
-      border:1px dashed #26314a; border-radius: 12px; padding:10px; word-break: break-all;
-      background: #0b0f18;
-    }
-    .status.ok{ color:#b5ffd2; border-color:#194b2f; background: linear-gradient(180deg, #0b1611, #0b1611) }
-    .status.err{ color:#ffc6ce; border-color:#4b1926; background: linear-gradient(180deg, #160b0e, #160b0e) }
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+    .card h2{margin:0 0 8px;font:800 18px var(--serif)}
+    .note{font:600 12px var(--mono);color:#6d6863}
 
-    .cardTitle{ display:flex; align-items:center; justify-content:space-between; gap:10px }
-    .tag{ font:700 11px var(--mono); color:#091120; background: linear-gradient(90deg, #b6ff8a, #7cffbe); border-radius: 999px; padding:6px 10px }
-    .inline{ display:flex; gap:10px; align-items:center; flex-wrap:wrap }
-    .pill{ font:700 11px var(--mono); color:var(--muted); border:1px dashed #2b3450; border-radius:999px; padding:6px 10px; background:#0b0f18 }
-    .contrast{ color:#0b1320; background: linear-gradient(90deg, #a291ff, #e0d7ff); border-radius: 999px; padding:6px 10px; font:700 11px var(--mono); }
+    .rows{display:grid;gap:10px}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media (max-width: 720px){.two{grid-template-columns:1fr}}
 
-    .skills{ display:flex; flex-wrap:wrap; gap:8px; margin-top:6px }
-    .skill{
-      border:1px solid #2a3350; background:#0c1220; color:#dfe6ff;
-      padding:8px 10px; border-radius:999px; font:700 12px var(--mono);
-      cursor:pointer; user-select:none;
-    }
-    .skill.active{ border-color:#4ea1ff; box-shadow:0 0 0 3px rgba(78,161,255,.15) inset; color:#adccff }
-    .list{ display:grid; gap:8px; margin-top:8px; }
-    .logline{ font:600 12px var(--mono); color:#c9d5ff; background:#0e1423; border:1px solid #243153; border-radius:12px; padding:10px }
-    .sm{ font-size:12px }
-    .mono{ font-family: var(--mono) }
+    label{font:700 11px var(--mono);color:#7a746f;text-transform:uppercase;letter-spacing:.06em}
+    input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;color:#242220;font:800 14px var(--sans);outline:none;box-shadow:var(--inner)}
+    input:focus{box-shadow:0 0 0 4px rgba(15,139,141,.12), var(--inner)}
+
+    .status{margin-top:10px;border:1px dashed var(--line);background:#fff;border-radius:14px;padding:12px;min-height:48px;display:flex;align-items:center;justify-content:center;font:700 12px var(--mono);color:#6e6a67}
+    .status.ok{border-color:rgba(15,139,141,.35);color:#0f8b8d}
+    .status.err{border-color:rgba(239,71,111,.35);color:#ef476f}
+
+    .handles{font:700 12px var(--mono);color:#3a3734;background:#fff;border:1px dashed var(--line);border-radius:14px;padding:10px;word-break:break-all}
+
+    .list{display:grid;gap:10px}
+    .rowcard{display:grid;grid-template-columns: 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:16px;padding:12px;box-shadow:var(--inner)}
+    .rowcard h4{margin:0;font:800 15px var(--serif)}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#fff8ee;font:700 11px var(--mono);color:#6b6560}
+    .ok{color:#0f8b8d}
+    .no{color:#ef476f}
+
+    footer{max-width:1180px;margin:16px auto 40px;padding:0 18px;color:#6e6a67;font:700 12px var(--mono)}
   </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <div class="orb"></div>
-    <div>
-      <h1>Secret Resume Filter</h1>
-      <div class="sub">Encrypted résumés · Employer sees just “fit / no”</div>
+  <header>
+    <div class="bar">
+      <div class="brand">
+        <div class="seal">DAO</div>
+        <div>
+          <div class="title">Blind Grants · Public Verdict</div>
+          <div class="subtitle">Encrypted asks & metrics · Zama FHEVM · Relayer 0.2.0</div>
+        </div>
+      </div>
+      <div class="row">
+        <span id="netChip" class="chip">Network: —</span>
+        <span id="addrChip" class="chip">Contract: —</span>
+        <button id="btnConnect" class="btn btn-primary">Connect Wallet</button>
+      </div>
     </div>
-  </div>
-  <div class="inline">
-    <span class="pill mono" id="netTag">Network: —</span>
-    <button id="btnConnect" class="chip">Connect Wallet</button>
-  </div>
-</header>
+  </header>
 
-<main>
-  <section class="hero">
-    <!-- Candidate -->
-    <article class="panel">
-      <div class="cardTitle">
-        <h2>Candidate · Apply Privately</h2>
-        <span class="tag">Encrypted client-side</span>
-      </div>
-      <p class="muted sm">Your attributes are encrypted locally using Zama Relayer SDK 0.2.0. The employer will only be able to decrypt the final verdict.</p>
-
-      <div class="grid">
-        <div>
-          <label>Position ID</label>
-          <input id="c_pos" type="number" min="1" placeholder="e.g. 101"/>
-        </div>
-        <div>
-          <label>Years of experience (0..255)</label>
-          <input id="c_exp" type="number" min="0" max="255" placeholder="e.g. 5"/>
-        </div>
-        <div>
-          <label>Education level (0..4)</label>
-          <select id="c_edu">
-            <option value="0">0 — None</option>
-            <option value="1">1 — High School</option>
-            <option value="2" selected>2 — Bachelor</option>
-            <option value="3">3 — Master</option>
-            <option value="4">4 — PhD</option>
-          </select>
-        </div>
-        <div>
-          <label>Expected salary (USD)</label>
-          <input id="c_salary" type="number" min="0" placeholder="e.g. 90000"/>
-        </div>
-      </div>
-
-      <label class="inline" style="margin-top:12px">Skills (bitmask)
-        <span class="pill">Requirement is “contains all”</span>
-      </label>
-      <div id="skills" class="skills">
-        <!-- 8 demo skills -> 16-bit mask still fine -->
-        <div class="skill" data-bit="0">Solidity</div>
-        <div class="skill" data-bit="1">TypeScript</div>
-        <div class="skill" data-bit="2">React</div>
-        <div class="skill" data-bit="3">Node</div>
-        <div class="skill" data-bit="4">DevOps</div>
-        <div class="skill" data-bit="5">Rust</div>
-        <div class="skill" data-bit="6">FHE</div>
-        <div class="skill" data-bit="7">Data Eng</div>
-      </div>
-
-      <div class="inline" style="margin-top:12px">
-        <button id="btnApply" class="btn primary">Submit Encrypted Application</button>
-        <span id="applyTx" class="pill mono">—</span>
-      </div>
-      <div id="applyLog" class="status">Waiting…</div>
-      <div class="muted sm" style="margin-top:8px">Note: Only the employer of this position can decrypt the verdict.</div>
-    </article>
-
-    <!-- Employer -->
-    <article class="panel">
-      <div class="cardTitle">
-        <h2>Employer · Manage Criteria & Verdicts</h2>
-        <span class="contrast mono" id="empTag">You: —</span>
-      </div>
-      <p class="muted sm">Create a position, set encrypted criteria, and decrypt application verdicts addressed to you.</p>
-
-      <div class="grid">
-        <div>
-          <label>Position ID</label>
-          <input id="e_pos" type="number" min="1" placeholder="e.g. 101"/>
-        </div>
-        <div class="inline" style="align-items:flex-end">
-          <button id="btnCreatePos" class="btn ghost">Create/Claim Position</button>
-          <span class="pill mono" id="ownerBadge">—</span>
-        </div>
-
-        <div>
-          <label>minExp (uint8)</label>
-          <input id="e_minExp" type="number" min="0" max="255" placeholder="e.g. 3"/>
-        </div>
-        <div>
-          <label>minEdu (uint8)</label>
-          <select id="e_minEdu">
-            <option value="0">0 — None</option>
-            <option value="1">1 — HS</option>
-            <option value="2" selected>2 — Bachelor</option>
-            <option value="3">3 — Master</option>
-            <option value="4">4 — PhD</option>
-          </select>
-        </div>
-        <div>
-          <label>requiredSkills (uint16 bitmask)</label>
-          <input id="e_reqSkills" type="number" min="0" max="65535" placeholder="e.g. 133 (bits)"/>
-        </div>
-        <div>
-          <label>maxSalary (uint32)</label>
-          <input id="e_maxSalary" type="number" min="0" placeholder="e.g. 120000"/>
-        </div>
-      </div>
-
-      <div class="inline" style="margin-top:12px">
-        <button id="btnSetEnc" class="btn primary">Set Encrypted Criteria</button>
-        <button id="btnSetPlain" class="btn alt">Set Plain (dev)</button>
-        <button id="btnPublic" class="btn ghost">Make Criteria Public</button>
-      </div>
-      <div id="adminLog" class="status">—</div>
-
-      <div style="margin-top:14px" class="cardTitle">
-        <h2>Applications · Decrypt Verdicts</h2>
-        <span class="pill mono" id="evtCount">0 items</span>
-      </div>
-      <div class="inline sm">
-        <span class="pill">Filter by Position ID</span>
-        <input id="f_pos" type="number" min="1" placeholder="e.g. 101" style="max-width:160px"/>
-        <button id="btnScan" class="btn ghost">Scan Events</button>
-      </div>
-      <div id="events" class="list"></div>
-    </article>
-  </section>
-
-  <section style="margin-top:24px" class="panel">
-    <div class="inline">
-      <span class="pill mono">Contract:</span>
-      <span class="pill mono" id="addr">0xCF991A8321746f1b4F6330d7Bbb090aA1daF3d07</span>
-      <span class="pill mono">Relayer: testnet</span>
-      <span class="pill mono" id="vers">SDK 0.2.0 · Ethers v6</span>
-    </div>
-  </section>
-</main>
-
-<!-- SDKs -->
-<script type="module" crossorigin src="https://cdn.zama.ai/relayer-sdk-js/0.2.0/relayer-sdk-js.js"></script>
-<script type="module" crossorigin src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm"></script>
-
-<script type="module">
-  import { BrowserProvider, Contract, Log, toBeHex } from "https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm";
-  import { initSDK, createInstance, SepoliaConfig, generateKeypair } from "https://cdn.zama.ai/relayer-sdk-js/0.2.0/relayer-sdk-js.js";
-
-  // ===== Config =====
-  const CONTRACT_ADDRESS = "0x12D716b26D896adC8994eFe4b36f11EF37158D96";
-  const RELAYER_URL = "https://relayer.testnet.zama.cloud";
-  const CHAIN_ID_HEX = "0xaa36a7"; // Sepolia
-
-  // ABI (subset used by the app) — SecretResumeFilter
-  const abi = [
-    { type:"function", name:"version", inputs:[], outputs:[{type:"string"}], stateMutability:"pure" },
-    { type:"function", name:"createPosition", inputs:[{name:"positionId",type:"uint256"},{name:"employer",type:"address"}], outputs:[], stateMutability:"nonpayable" },
-    { type:"function", name:"setCriteriaEncrypted", inputs:[
-      {type:"uint256"}, {type:"bytes32"}, {type:"bytes32"}, {type:"bytes32"}, {type:"bytes32"}, {type:"bytes"}
-    ], outputs:[], stateMutability:"nonpayable" },
-    { type:"function", name:"setCriteriaPlain", inputs:[
-      {type:"uint256"},{type:"uint8"},{type:"uint8"},{type:"uint16"},{type:"uint32"}
-    ], outputs:[], stateMutability:"nonpayable" },
-    { type:"function", name:"makeCriteriaPublic", inputs:[{type:"uint256"}], outputs:[], stateMutability:"nonpayable" },
-    { type:"function", name:"getCriteriaHandles", inputs:[{type:"uint256"}], outputs:[
-      {type:"bytes32"},{type:"bytes32"},{type:"bytes32"},{type:"bytes32"},{type:"address"}
-    ], stateMutability:"view" },
-    { type:"function", name:"evaluateApplication", inputs:[
-      {type:"uint256"}, {type:"bytes32"}, {type:"bytes32"}, {type:"bytes32"}, {type:"bytes32"}, {type:"bytes"}
-    ], outputs:[{type:"bytes1"}], stateMutability:"nonpayable" },
-
-    // Events
-    { type:"event", name:"PositionCreated", inputs:[
-      {indexed:true, name:"positionId", type:"uint256"},
-      {indexed:true, name:"employer", type:"address"}
-    ]},
-    { type:"event", name:"CriteriaUpdated", inputs:[
-      {indexed:true, name:"positionId", type:"uint256"},
-      {indexed:false, name:"minExpH", type:"bytes32"},
-      {indexed:false, name:"minEduH", type:"bytes32"},
-      {indexed:false, name:"requiredSkillsH", type:"bytes32"},
-      {indexed:false, name:"maxSalaryH", type:"bytes32"}
-    ]},
-    { type:"event", name:"ApplicationEvaluated", inputs:[
-      {indexed:true, name:"positionId", type:"uint256"},
-      {indexed:true, name:"candidate", type:"address"},
-      {indexed:true, name:"employer", type:"address"},
-      {indexed:false, name:"verdictHandle", type:"bytes32"}
-    ]},
-  ];
-
-  // ===== UI elements =====
-  const $ = id => document.getElementById(id);
-  const els = {
-    netTag: $("netTag"), btnConnect: $("btnConnect"), empTag: $("empTag"),
-    addr: $("addr"), vers: $("vers"), ownerBadge: $("ownerBadge"),
-    // candidate
-    c_pos: $("c_pos"), c_exp: $("c_exp"), c_edu: $("c_edu"), c_salary: $("c_salary"),
-    skills: $("skills"), btnApply: $("btnApply"), applyLog: $("applyLog"), applyTx: $("applyTx"),
-    // employer
-    e_pos: $("e_pos"), e_minExp: $("e_minExp"), e_minEdu: $("e_minEdu"),
-    e_reqSkills: $("e_reqSkills"), e_maxSalary: $("e_maxSalary"),
-    btnCreatePos: $("btnCreatePos"), btnSetEnc: $("btnSetEnc"),
-    btnSetPlain: $("btnSetPlain"), btnPublic: $("btnPublic"), adminLog: $("adminLog"),
-    // events
-    evtCount: $("evtCount"), events: $("events"),
-    f_pos: $("f_pos"), btnScan: $("btnScan"),
-  };
-  els.addr.textContent = CONTRACT_ADDRESS;
-
-  // ===== State =====
-  let provider, signer, user, contract, relayer;
-
-  // ===== Helpers =====
-  const short = a => a ? a.slice(0,6)+"…"+a.slice(-4) : "—";
-  const ok = (el, text) => { el.className="status ok"; el.textContent=text; };
-  const err= (el, text) => { el.className="status err"; el.textContent=text; };
-  const info= (el, text)=> { el.className="status"; el.textContent=text; };
-  const toU8  = n => (Number.isInteger(n)&&n>=0&&n<=255);
-  const toU16 = n => (Number.isInteger(n)&&n>=0&&n<=65535);
-  const toU32 = n => (Number.isInteger(n)&&n>=0&&n<=4294967295);
-
-  // Build skills bitmask from UI
-  function readSkillMask(){
-    let mask = 0;
-    [...els.skills.querySelectorAll('.skill.active')].forEach(s=>{
-      mask |= (1 << Number(s.dataset.bit));
-    });
-    return mask >>> 0;
-  }
-  // Click to toggle skills
-  els.skills.addEventListener('click', (e)=>{
-    const t = e.target.closest('.skill'); if(!t) return;
-    t.classList.toggle('active');
-  });
-
-  // ===== Connect =====
-  els.btnConnect.onclick = async () => {
-    try{
-      if(!window.ethereum) throw new Error("MetaMask not found");
-      provider = new BrowserProvider(window.ethereum);
-      await provider.send("eth_requestAccounts", []);
-      const net = await provider.getNetwork();
-      els.netTag.textContent = `Network: ${String(net.chainId)}`;
-      if(net.chainId !== 11155111n){
-        await provider.send("wallet_switchEthereumChain", [{ chainId: CHAIN_ID_HEX }]);
-      }
-      signer = await provider.getSigner();
-      user = await signer.getAddress();
-      contract = new Contract(CONTRACT_ADDRESS, abi, signer);
-
-      els.btnConnect.textContent = short(user);
-      els.empTag.textContent = "You: " + short(user);
-
-      // Relayer
-      info(els.adminLog, "Bootstrapping Relayer…");
-      await initSDK();
-      relayer = await createInstance({ ...SepoliaConfig, relayerUrl: RELAYER_URL, network: window.ethereum, debug:true });
-      ok(els.adminLog, "Relayer ready ✓");
-
-    }catch(e){
-      err(els.adminLog, e.message || String(e));
-    }
-  };
-
-  // ===== Employer: create/claim position =====
-  els.btnCreatePos.onclick = async ()=>{
-    try{
-      if(!contract) await els.btnConnect.onclick();
-      const pos = Number(els.e_pos.value || 0);
-      if(!(pos>0)) throw new Error("Enter Position ID");
-      const tx = await contract.createPosition(pos, user);
-      info(els.adminLog, `TX: ${tx.hash}`);
-      await tx.wait();
-      ok(els.adminLog, "Position created/claimed ✓");
-      els.ownerBadge.textContent = "Employer: " + short(user);
-    }catch(e){ err(els.adminLog, e.message || String(e)); }
-  };
-
-  // ===== Employer: set encrypted criteria =====
-  els.btnSetEnc.onclick = async ()=>{
-    try{
-      if(!relayer || !contract) await els.btnConnect.onclick();
-      const pos = Number(els.e_pos.value || 0);
-      const minExp = Number(els.e_minExp.value || 0);
-      const minEdu = Number(els.e_minEdu.value || 0);
-      const reqSkills = Number(els.e_reqSkills.value || 0);
-      const maxSalary = Number(els.e_maxSalary.value || 0);
-      if(!(pos>0)) throw new Error("Enter Position ID");
-      if(!toU8(minExp) || !toU8(minEdu) || !toU16(reqSkills) || !toU32(maxSalary)) throw new Error("Range error");
-
-      info(els.adminLog,"Encrypting criteria…");
-      const buf = relayer.createEncryptedInput(CONTRACT_ADDRESS, user);
-      buf.add8(minExp);
-      buf.add8(minEdu);
-      buf.add16(reqSkills);
-      buf.add32(maxSalary);
-      const { handles, inputProof } = await buf.encrypt();
-
-      // static call (may fail on some RPCs; safe to proceed anyway)
-      try{ await contract.setCriteriaEncrypted.staticCall(pos, handles[0], handles[1], handles[2], handles[3], inputProof); }catch{}
-
-      const tx = await contract.setCriteriaEncrypted(pos, handles[0], handles[1], handles[2], handles[3], inputProof);
-      info(els.adminLog, `TX: ${tx.hash}`);
-      await tx.wait();
-      ok(els.adminLog, "Encrypted criteria set ✓");
-    }catch(e){ err(els.adminLog, e.message || String(e)); }
-  };
-
-  // ===== Employer: set plain criteria (dev) =====
-  els.btnSetPlain.onclick = async ()=>{
-    try{
-      if(!contract) await els.btnConnect.onclick();
-      const pos = Number(els.e_pos.value || 0);
-      const minExp = Number(els.e_minExp.value || 0);
-      const minEdu = Number(els.e_minEdu.value || 0);
-      const reqSkills = Number(els.e_reqSkills.value || 0);
-      const maxSalary = Number(els.e_maxSalary.value || 0);
-      if(!(pos>0)) throw new Error("Enter Position ID");
-      if(!toU8(minExp) || !toU8(minEdu) || !toU16(reqSkills) || !toU32(maxSalary)) throw new Error("Range error");
-
-      const tx = await contract.setCriteriaPlain(pos, minExp, minEdu, reqSkills, maxSalary);
-      info(els.adminLog, `TX: ${tx.hash}`);
-      await tx.wait();
-      ok(els.adminLog, "Plain criteria set ✓");
-    }catch(e){ err(els.adminLog, e.message || String(e)); }
-  };
-
-  // ===== Employer: make criteria public (optional demo)
-  els.btnPublic.onclick = async ()=>{
-    try{
-      if(!contract) await els.btnConnect.onclick();
-      const pos = Number(els.e_pos.value || 0);
-      if(!(pos>0)) throw new Error("Enter Position ID");
-      const tx = await contract.makeCriteriaPublic(pos);
-      info(els.adminLog, `TX: ${tx.hash}`);
-      await tx.wait();
-      ok(els.adminLog, "Criteria are publicly decryptable ✓");
-    }catch(e){ err(els.adminLog, e.message || String(e)); }
-  };
-
-  // ===== Candidate: submit encrypted application =====
-  els.btnApply.onclick = async ()=>{
-    try{
-      if(!relayer || !contract) await els.btnConnect.onclick();
-      const pos = Number(els.c_pos.value || 0);
-      const years = Number(els.c_exp.value || 0);
-      const edu = Number(els.c_edu.value || 0);
-      const salary = Number(els.c_salary.value || 0);
-      const skillsMask = readSkillMask();
-
-      if(!(pos>0)) throw new Error("Enter Position ID");
-      if(!toU8(years) || !toU8(edu) || !toU16(skillsMask) || !toU32(salary)) throw new Error("Range error");
-
-      info(els.applyLog, "Encrypting application…");
-      const buf = relayer.createEncryptedInput(CONTRACT_ADDRESS, user);
-      buf.add8(years);
-      buf.add8(edu);
-      buf.add16(skillsMask);
-      buf.add32(salary);
-      const { handles, inputProof } = await buf.encrypt();
-
-      try{ await contract.evaluateApplication.staticCall(pos, handles[0], handles[1], handles[2], handles[3], inputProof); }catch{}
-
-      const tx = await contract.evaluateApplication(pos, handles[0], handles[1], handles[2], handles[3], inputProof);
-      els.applyTx.textContent = tx.hash;
-      info(els.applyLog, "Waiting for receipt…");
-      const rcpt = await tx.wait();
-
-      // We emit ApplicationEvaluated; employer will decrypt. Candidate cannot decrypt (ACL)
-      ok(els.applyLog, "Application submitted ✓ • Employer will see the verdict");
-    }catch(e){ err(els.applyLog, e.message || String(e)); }
-  };
-
-  // ===== Employer: scan + decrypt ApplicationEvaluated events =====
-  els.btnScan.onclick = async ()=>{
-    try{
-      if(!contract) await els.btnConnect.onclick();
-      const filterPos = Number(els.f_pos.value || 0);
-      const from = 0n; // you may set recent block here
-      const to = "latest";
-
-      // Build topic filter for ApplicationEvaluated(positionId?, candidate?, employer=you)
-      const iface = new Contract(CONTRACT_ADDRESS, abi, signer).interface;
-      const topic = iface.getEvent("ApplicationEvaluated").topicHash;
-      const posTopic = filterPos>0 ? toBeHex(BigInt(filterPos), 32) : null;
-      const empTopic = toBeHex(BigInt(user), 32); // ethers handles address → topic internally, but we force hex32
-      // Better: use address topic with left-padded 32 bytes
-      const padAddr = (addr)=>"0x"+"0".repeat(24)+addr.slice(2).toLowerCase();
-      const topics = [
-        topic,
-        posTopic,             // indexed positionId
-        null,                 // indexed candidate
-        padAddr(user)         // indexed employer
-      ];
-
-      const logs = await provider.getLogs({ address: CONTRACT_ADDRESS, fromBlock: from, toBlock: to, topics });
-      els.evtCount.textContent = `${logs.length} items`;
-      els.events.innerHTML = "";
-
-      if(logs.length===0){ els.events.innerHTML = `<div class="logline">No events found for employer ${short(user)}${filterPos>0?` · position ${filterPos}`:""}</div>`; return; }
-
-      for(const l of logs.slice(-25).reverse()){ // show last 25
-        const parsed = iface.parseLog(l);
-        const posId = Number(parsed.args.positionId);
-        const cand = parsed.args.candidate;
-        const vH = parsed.args.verdictHandle;
-
-        const row = document.createElement('div');
-        row.className = "logline";
-        row.innerHTML = `
-          <div class="inline" style="justify-content:space-between; gap:12px">
+  <main>
+    <section class="grid">
+      <!-- Left: Apply & Evaluate -->
+      <article class="card">
+        <h2>Submit Proposal (Encrypted)</h2>
+        <p class="note">Your request amount and metric score are encrypted locally; only the final verdict is public.</p>
+        <div class="rows">
+          <div class="two">
             <div>
-              <div><b>Position:</b> ${posId}</div>
-              <div class="sm muted">Candidate: ${short(cand)} · Handle: <span class="mono">${vH}</span></div>
+              <label>Request amount (uint64)</label>
+              <input id="ask" type="number" min="0" placeholder="50000"/>
             </div>
-            <div class="inline">
-              <button class="btn primary" data-h="${vH}" data-pos="${posId}">Decrypt</button>
+            <div>
+              <label>Metric score (uint16)</label>
+              <input id="score" type="number" min="0" max="65535" placeholder="740"/>
             </div>
           </div>
-          <div class="status" style="margin-top:8px">Waiting…</div>
-        `;
-        els.events.appendChild(row);
+          <div class="row">
+            <button id="btnSubmit" class="btn btn-primary">Submit Encrypted Proposal</button>
+            <span id="submitTx" class="chip">TX: —</span>
+          </div>
+          <div id="submitLog" class="status">Ready</div>
+        </div>
 
-        const btn = row.querySelector("button");
-        const box = row.querySelector(".status");
-        btn.onclick = async ()=>{
-          try{
-            info(box, "EIP-712 signing…");
-            const kp = await generateKeypair();
-            const startTs = Math.floor(Date.now()/1000).toString();
-            const days = "7";
-            const eip = relayer.createEIP712(kp.publicKey, [CONTRACT_ADDRESS], startTs, days);
-            const sig = await signer.signTypedData(
-              eip.domain,
-              { UserDecryptRequestVerification: eip.types.UserDecryptRequestVerification },
-              eip.message
-            );
+        <div style="height:10px"></div>
+        <h2>Evaluate Proposal</h2>
+        <p class="note">Anyone can evaluate. The verdict is made publicly decryptable.</p>
+        <div class="rows">
+          <div class="two">
+            <div>
+              <label>Proposal ID</label>
+              <input id="evalId" type="number" min="0" placeholder="0"/>
+            </div>
+            <div>
+              <label>Actions</label>
+              <div class="row">
+                <button id="btnEval" class="btn btn-rasp">Evaluate</button>
+                <button id="btnRefreshOne" class="btn">Refresh & Decrypt</button>
+              </div>
+            </div>
+          </div>
+          <div id="evalLog" class="status">—</div>
+        </div>
+      </article>
 
-            info(box, "Decrypting verdict…");
-            const pairs = [{ handle: vH, contractAddress: CONTRACT_ADDRESS }];
-            const out = await relayer.userDecrypt(pairs, kp.privateKey, kp.publicKey, sig.replace("0x",""),
-                                                  [CONTRACT_ADDRESS], user, startTs, days);
-            let v = out[vH];
-            if(v===undefined){
-              const k = Object.keys(out).find(k=>k.toLowerCase()===vH.toLowerCase());
-              v = k ? out[k] : undefined;
-            }
-            // verdict is boolean-ish (ebool). Normalize:
-            const yes = (v===true || v==="true" || v===1 || v==="1");
-            if(yes){ ok(box, "✅ FIT"); } else { err(box, "❌ NO FIT"); }
-          }catch(e){ err(box, e.message || String(e)); }
-        };
-      }
-    }catch(e){
-      els.events.innerHTML = `<div class="logline">Scan error: ${e.message||e}</div>`;
+      <!-- Right: Policy & Proposals -->
+      <article class="card">
+        <h2>DAO Policy</h2>
+        <p class="note">Policy is stored encrypted by the owner: <span style="font-weight:800">minScore</span> & <span style="font-weight:800">maxAsk</span>.</p>
+        <div class="rows">
+          <div class="two">
+            <div>
+              <label>minScore (uint16)</label>
+              <input id="minScore" type="number" min="0" max="65535" placeholder="600"/>
+            </div>
+            <div>
+              <label>maxAsk (uint64)</label>
+              <input id="maxAsk" type="number" min="0" placeholder="200000"/>
+            </div>
+          </div>
+          <div class="row">
+            <button id="btnSetPolicyEnc" class="btn btn-primary">Set Encrypted</button>
+            <button id="btnSetPolicyPlain" class="btn">Set Plain (dev)</button>
+            <button id="btnMakePolicyPublic" class="btn">Make Policy Public</button>
+          </div>
+          <div id="policyHandles" class="handles">minScore: —\nmaxAsk: —</div>
+          <div id="adminLog" class="status">Owner-only actions. Connect wallet.</div>
+        </div>
+
+        <div style="height:10px"></div>
+        <h2>Proposals</h2>
+        <div class="row" style="justify-content:space-between">
+          <span id="countChip" class="chip">Count: —</span>
+          <button id="btnReload" class="btn">Reload List</button>
+        </div>
+        <div id="list" class="list" style="margin-top:10px"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    Built for Zama FHEVM • Ethers v6 • Relayer SDK 0.2.0 · Contract: <span id="addrFoot"></span>
+  </footer>
+
+  <!-- SDKs (ESM) -->
+  <script type="module" crossorigin src="https://cdn.zama.org/relayer-sdk-js/0.3.0-5/relayer-sdk-js.js"></script>
+  <script type="module" crossorigin src="https://cdn.jsdelivr.net/npm/ethers@6.15.0/+esm"></script>
+
+  <script type="module">
+    import { BrowserProvider, Contract } from "https://cdn.jsdelivr.net/npm/ethers@6.15.0/+esm";
+    import { initSDK, createInstance, SepoliaConfig, generateKeypair } from "https://cdn.zama.org/relayer-sdk-js/0.3.0-5/relayer-sdk-js.js";
+
+    // ===== App Config =====
+    const CONTRACT_ADDRESS = "0xe9f6084aA5F4318f2322d3B43d6AB9408acF8099"; // deployed
+    const RELAYER_URL = "https://relayer.testnet.zama.org";
+    const CHAIN_ID_HEX = "0xaa36a7"; // Sepolia
+
+    // ===== ABI (BlindGrantsDAO)
+    const abi = [
+      { inputs: [], name: "version", outputs: [{ type: "string" }], stateMutability: "pure", type: "function" },
+      { inputs: [], name: "owner", outputs: [{ type: "address" }], stateMutability: "view", type: "function" },
+
+      { inputs: [ { name: "minScoreExt", type: "bytes32" }, { name: "maxAskExt", type: "bytes32" }, { name: "proof", type: "bytes" } ], name: "setPolicyEncrypted", outputs: [], stateMutability: "nonpayable", type: "function" },
+      { inputs: [ { name: "minScorePlain", type: "uint16" }, { name: "maxAskPlain", type: "uint64" } ], name: "setPolicyPlain", outputs: [], stateMutability: "nonpayable", type: "function" },
+      { inputs: [], name: "makePolicyPublic", outputs: [], stateMutability: "nonpayable", type: "function" },
+      { inputs: [], name: "getPolicyHandles", outputs: [ { type: "bytes32" }, { type: "bytes32" } ], stateMutability: "view", type: "function" },
+
+      { inputs: [ { name: "askExt", type: "bytes32" }, { name: "scoreExt", type: "bytes32" }, { name: "proof", type: "bytes" } ], name: "submitProposal", outputs: [ { type: "uint256" } ], stateMutability: "nonpayable", type: "function" },
+      { inputs: [ { name: "id", type: "uint256" } ], name: "evaluate", outputs: [], stateMutability: "nonpayable", type: "function" },
+
+      { inputs: [], name: "proposalsCount", outputs: [ { type: "uint256" } ], stateMutability: "view", type: "function" },
+      { inputs: [ { name: "id", type: "uint256" } ], name: "getProposal", outputs: [ { type: "address" }, { type: "bool" }, { type: "bytes32" }, { type: "bytes32" }, { type: "bytes32" } ], stateMutability: "view", type: "function" },
+
+      { anonymous:false, inputs:[ { indexed:true, name:"id", type:"uint256" }, { indexed:true, name:"applicant", type:"address" }, { indexed:false, name:"askHandle", type:"bytes32" }, { indexed:false, name:"scoreHandle", type:"bytes32" } ], name:"ProposalSubmitted", type:"event" },
+      { anonymous:false, inputs:[ { indexed:true, name:"id", type:"uint256" }, { indexed:true, name:"evaluator", type:"address" }, { indexed:false, name:"verdictHandle", type:"bytes32" } ], name:"ProposalEvaluated", type:"event" }
+    ];
+
+    // ===== Elements =====
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      btnConnect: $("btnConnect"), netChip: $("netChip"), addrChip: $("addrChip"), addrFoot: $("addrFoot"),
+      ask: $("ask"), score: $("score"), btnSubmit: $("btnSubmit"), submitLog: $("submitLog"), submitTx: $("submitTx"),
+      evalId: $("evalId"), btnEval: $("btnEval"), evalLog: $("evalLog"), btnRefreshOne: $("btnRefreshOne"),
+      minScore: $("minScore"), maxAsk: $("maxAsk"), btnSetPolicyEnc: $("btnSetPolicyEnc"), btnSetPolicyPlain: $("btnSetPolicyPlain"), btnMakePolicyPublic: $("btnMakePolicyPublic"), policyHandles: $("policyHandles"), adminLog: $("adminLog"),
+      btnReload: $("btnReload"), list: $("list"), countChip: $("countChip"), addrChip: $("addrChip")
+    };
+
+    els.addrChip.textContent = `Contract: ${CONTRACT_ADDRESS}`;
+    els.addrFoot.textContent = CONTRACT_ADDRESS;
+
+    // ===== State =====
+    let provider, signer, user, contract, relayer, isOwner=false;
+
+    const LOG = {
+      info:(el, s) => { el.textContent = s; el.className = "status"; console.log("[INFO]", s); },
+      ok:(el, s)   => { el.textContent = s; el.className = "status ok"; console.log("[OK]", s); },
+      err:(el, s)  => { el.textContent = s; el.className = "status err"; console.error("[ERR]", s); },
+    };
+
+    // ===== Bind =====
+    els.btnConnect.addEventListener('click', connect);
+    els.btnSubmit.addEventListener('click', submitProposal);
+    els.btnEval.addEventListener('click', evaluateOne);
+    els.btnRefreshOne.addEventListener('click', () => refreshAndDecrypt(Number(els.evalId.value||"0")));
+    els.btnSetPolicyEnc.addEventListener('click', setPolicyEnc);
+    els.btnSetPolicyPlain.addEventListener('click', setPolicyPlain);
+    els.btnMakePolicyPublic.addEventListener('click', makePolicyPublic);
+    els.btnReload.addEventListener('click', reloadList);
+
+    // ===== Connect =====
+    async function connect(){
+      try{
+        if(!window.ethereum) throw new Error("MetaMask not found");
+        provider = new BrowserProvider(window.ethereum);
+        await provider.send('eth_requestAccounts', []);
+        let net = await provider.getNetwork();
+        if(net.chainId !== 11155111n){ await provider.send('wallet_switchEthereumChain', [{ chainId: CHAIN_ID_HEX }]); net = await provider.getNetwork(); }
+        els.netChip.textContent = `Network: Sepolia (${String(net.chainId)})`;
+
+        signer = await provider.getSigner();
+        user = await signer.getAddress();
+        els.btnConnect.textContent = `${user.slice(0,6)}…${user.slice(-4)}`;
+        els.btnConnect.disabled = true;
+
+        contract = new Contract(CONTRACT_ADDRESS, abi, signer);
+
+        await initSDK();
+        relayer = await createInstance({ ...SepoliaConfig, relayerUrl: RELAYER_URL, network: window.ethereum, debug:true });
+
+        try{ const o = await contract.owner(); isOwner = (o.toLowerCase()===user.toLowerCase()); }catch{}
+        els.adminLog.textContent = isOwner ? "Owner detected ✓" : "You are not the owner";
+        await showPolicyHandles();
+        await reloadList();
+      }catch(e){ alert(e.message || String(e)); }
     }
-  };
 
-  // Network badge
-  (async ()=>{
-    try{
-      if(window.ethereum){
-        const net = await (new BrowserProvider(window.ethereum)).getNetwork();
-        els.netTag.textContent = net.chainId===11155111n ? "Network: Sepolia" : `Network: ${String(net.chainId)}`;
-      }
-    }catch{}
-  })();
-</script>
+    // ===== Helpers =====
+    const u16 = (n)=>{ const x = Number(n); return Number.isFinite(x) && x>=0 && x<=65535; };
+    const u64 = (n)=>{ const x = Number(n); return Number.isFinite(x) && x>=0 && x<=Number.MAX_SAFE_INTEGER; };
+
+    async function showPolicyHandles(){
+      try{ const [ms, ma] = await contract.getPolicyHandles(); els.policyHandles.textContent = `minScore: ${ms}\nmaxAsk: ${ma}`; }catch{}
+    }
+
+    // ===== Admin actions =====
+    async function setPolicyEnc(){
+      try{
+        if(!isOwner) throw new Error('Owner only');
+        const ms = Number(els.minScore.value||"0");
+        const ma = Number(els.maxAsk.value||"0");
+        if(!u16(ms) || !u64(ma)) throw new Error('Out of range');
+        LOG.info(els.adminLog, 'Encrypting policy…');
+        const buf = relayer.createEncryptedInput(CONTRACT_ADDRESS, user);
+        buf.add16(ms); buf.add64(ma);
+        const { handles, inputProof } = await buf.encrypt();
+        try{ await contract.setPolicyEncrypted.staticCall(handles[0], handles[1], inputProof); }catch{}
+        const tx = await contract.setPolicyEncrypted(handles[0], handles[1], inputProof);
+        els.adminLog.textContent = `TX: ${tx.hash}`;
+        await tx.wait();
+        LOG.ok(els.adminLog, 'Policy set (encrypted) ✓');
+        await showPolicyHandles();
+      }catch(e){ LOG.err(els.adminLog, e.message || String(e)); }
+    }
+
+    async function setPolicyPlain(){
+      try{
+        if(!isOwner) throw new Error('Owner only');
+        const ms = Number(els.minScore.value||"0");
+        const ma = BigInt(els.maxAsk.value||"0");
+        if(!u16(ms) || ma<0n) throw new Error('Out of range');
+        const tx = await contract.setPolicyPlain(ms, ma);
+        els.adminLog.textContent = `TX: ${tx.hash}`;
+        await tx.wait();
+        LOG.ok(els.adminLog, 'Policy set (plain→enc) ✓');
+        await showPolicyHandles();
+      }catch(e){ LOG.err(els.adminLog, e.message || String(e)); }
+    }
+
+    async function makePolicyPublic(){
+      try{
+        if(!isOwner) throw new Error('Owner only');
+        const tx = await contract.makePolicyPublic();
+        els.adminLog.textContent = `TX: ${tx.hash}`;
+        await tx.wait();
+        LOG.ok(els.adminLog, 'Policy marked public ✓');
+      }catch(e){ LOG.err(els.adminLog, e.message || String(e)); }
+    }
+
+    // ===== Submit proposal =====
+    async function submitProposal(){
+      try{
+        if(!contract) await connect();
+        const ask = Number(els.ask.value||"0");
+        const score = Number(els.score.value||"0");
+        if(!u64(ask) || !u16(score)) throw new Error('Inputs out of range');
+        LOG.info(els.submitLog, 'Encrypting proposal…');
+        const buf = relayer.createEncryptedInput(CONTRACT_ADDRESS, user);
+        buf.add64(ask); buf.add16(score);
+        const { handles, inputProof } = await buf.encrypt();
+        try{ await contract.submitProposal.staticCall(handles[0], handles[1], inputProof); }catch{}
+        const tx = await contract.submitProposal(handles[0], handles[1], inputProof);
+        els.submitTx.textContent = `TX: ${tx.hash}`;
+        const rcpt = await tx.wait();
+        LOG.ok(els.submitLog, 'Proposal submitted ✓');
+        await reloadList();
+      }catch(e){ LOG.err(els.submitLog, e.message || String(e)); }
+    }
+
+    // ===== Evaluate =====
+    async function evaluateOne(){
+      try{
+        const id = Number(els.evalId.value||"0");
+        LOG.info(els.evalLog, 'Evaluating…');
+        const tx = await contract.evaluate(id);
+        els.evalLog.textContent = `TX: ${tx.hash}`;
+        await tx.wait();
+        LOG.ok(els.evalLog, 'Evaluated ✓ — you can now public‑decrypt the verdict');
+      }catch(e){ LOG.err(els.evalLog, e.message || String(e)); }
+    }
+
+    // ===== Public decrypt one proposal (verdict only) =====
+    async function refreshAndDecrypt(id){
+      try{
+        if(!relayer || !contract) await connect();
+        const res = await contract.getProposal(id);
+        const decided = res[1];
+        const verdictH = res[4];
+        if(!decided){ LOG.info(els.evalLog, 'Not decided yet'); return; }
+        // Build pairs in the strict shape expected by SDK
+        const pairs = [{ handle: String(verdictH), contractAddress: CONTRACT_ADDRESS }];
+        let out;
+        try{
+          out = await relayer.publicDecrypt(pairs);
+        } catch (e1) {
+          // Some SDK builds accept just an array of handles; try a fallback
+          try { out = await relayer.publicDecrypt([String(verdictH)]); }
+          catch(e2){ throw e1; }
+        }
+        let v = out[verdictH] ?? out[String(verdictH)];
+        if(v === undefined && Array.isArray(out)) v = out[0];
+        const ok = (v===true || v==='true' || v===1 || v==='1');
+        LOG.ok(els.evalLog, ok ? '✅ APPROVED (public)' : '❌ REJECTED (public)');
+      }catch(e){ LOG.err(els.evalLog, e?.message || String(e)); console.error(e); }
+    }
+
+    // ===== List rendering =====
+    async function reloadList(){
+      try{
+        const n = Number(await contract.proposalsCount());
+        els.countChip.textContent = `Count: ${n}`;
+        els.list.innerHTML = '';
+        for(let i=0;i<n;i++){
+          const [applicant, decided, askH, scoreH, verdictH] = await contract.getProposal(i);
+          const row = document.createElement('div');
+          row.className = 'rowcard';
+          row.innerHTML = `
+            <div>
+              <h4>#${i} — ${applicant.slice(0,6)}…${applicant.slice(-4)}</h4>
+              <div class="pill">ask: <span style="font-family:var(--mono);margin-left:6px">${askH}</span></div>
+              <div class="pill">score: <span style="font-family:var(--mono);margin-left:6px">${scoreH}</span></div>
+              ${decided ? `<div class="pill ${verdictH==='0x0000000000000000000000000000000000000000000000000000000000000000'?'no':'ok'}">verdict: <span style="font-family:var(--mono);margin-left:6px">${verdictH}</span></div>` : '<div class="pill">verdict: —</div>'}
+            </div>
+            <div class="row">
+              <button class="btn" data-id="${i}">Decrypt verdict</button>
+            </div>
+          `;
+          row.querySelector('button').onclick = async (e)=>{
+            const id = Number(e.currentTarget.getAttribute('data-id'));
+            await refreshAndDecrypt(id);
+          };
+          els.list.appendChild(row);
+        }
+      }catch(e){ console.error(e); }
+    }
+  </script>
 </body>
 </html>
